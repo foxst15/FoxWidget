@@ -1,21 +1,33 @@
 name: Auto Unzip Source
+
 on:
   push:
     paths:
       - 'source.zip'
+
 permissions:
   contents: write
+
+concurrency:
+  group: auto-unzip-source
+  cancel-in-progress: false
+
 jobs:
   unzip:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - name: Extract and Push
         run: |
+          if [ ! -f source.zip ]; then exit 0; fi
           unzip -o source.zip
           rm -f source.zip
           git config user.name "FoxStudio Bot"
           git config user.email "actions@github.com"
           git add .
-          git commit -m "chore: extract source files"
+          git commit -m "chore: extract source files" || exit 0
+          git pull --rebase -X theirs origin main
           git push
